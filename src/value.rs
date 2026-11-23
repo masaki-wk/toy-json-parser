@@ -10,14 +10,15 @@ pub enum ValueKind {
 
     /// A JSON object value containing zero or more name-value pairs.
     ///
-    /// Each name is stored together with its source span.
-    ///
     /// [`Parser`] stores pairs in the order in which they appear in the input.
     /// It does not check for duplicate names or change their order.
     ///
+    /// Each name is always a string in JSON, but is represented as `Box<Value>` here for consistency and extensibility
+    /// (e.g., to allow uniform handling of values and potential future extensions).
+    ///
     /// [`Parser`]: crate::Parser
     ///
-    Object(Vec<((String, CodeSpan), Box<Value>)>),
+    Object(Vec<(Box<Value>, Box<Value>)>),
 
     /// A JSON value represented by a literal, such as a number, string, boolean, or `null`.
     Literal(Literal),
@@ -154,12 +155,13 @@ impl ValueDisplayMode {
     // Displays `ValueKind::Object`.
     fn disp_object<'a, I>(&self, f: &mut fmt::Formatter, depth: usize, len: usize, iter: I) -> fmt::Result
     where
-        I: Iterator<Item = &'a ((String, CodeSpan), Box<Value>)>,
+        I: Iterator<Item = &'a (Box<Value>, Box<Value>)>,
     {
         self.disp_header(f, '{', len == 0)?;
-        for (i, ((k, _), v)) in iter.enumerate() {
+        for (i, (k, v)) in iter.enumerate() {
             self.disp_indent(f, depth + 1)?;
-            write!(f, r#""{k}": "#)?;
+            self.disp(f, depth + 1, &k.kind)?;
+            write!(f, ": ")?;
             self.disp(f, depth + 1, &v.kind)?;
             self.disp_item_suffix(f, i + 1 == len)?;
         }
@@ -265,11 +267,12 @@ mod tests {
     fn display_value_object_single_item() {
         let expected_tostring = r#"{"a": null}"#;
         let expected_prettyprint = concat!("{\n", " \"a\": null\n", "}");
-        let name = "a".to_string();
+        let name_raw = "a".to_string();
         let loc = CodeLocation::new(1, 1);
         let span = CodeSpan::new(loc, loc);
-        let item = Value::new(ValueKind::Literal(Literal::Null), span);
-        let kind = ValueKind::Object(vec![((name, span), Box::new(item))]);
+        let name = Value::new(ValueKind::Literal(Literal::String(name_raw)), span);
+        let value = Value::new(ValueKind::Literal(Literal::Null), span);
+        let kind = ValueKind::Object(vec![(Box::new(name), Box::new(value))]);
         do_display_value_test(kind, expected_tostring, expected_prettyprint)
     }
 
@@ -277,12 +280,14 @@ mod tests {
     fn display_value_object_multiple_item() {
         let expected_tostring = r#"{"a": null, "b": null}"#;
         let expected_prettyprint = concat!("{\n", " \"a\": null,\n", " \"b\": null\n", "}");
-        let name0 = "a".to_string();
-        let name1 = "b".to_string();
+        let name0_raw = "a".to_string();
+        let name1_raw = "b".to_string();
         let loc = CodeLocation::new(1, 1);
         let span = CodeSpan::new(loc, loc);
-        let item = Value::new(ValueKind::Literal(Literal::Null), span);
-        let kind = ValueKind::Object(vec![((name0, span), Box::new(item.clone())), ((name1, span), Box::new(item))]);
+        let name0 = Value::new(ValueKind::Literal(Literal::String(name0_raw)), span);
+        let name1 = Value::new(ValueKind::Literal(Literal::String(name1_raw)), span);
+        let value = Value::new(ValueKind::Literal(Literal::Null), span);
+        let kind = ValueKind::Object(vec![(Box::new(name0), Box::new(value.clone())), (Box::new(name1), Box::new(value))]);
         do_display_value_test(kind, expected_tostring, expected_prettyprint)
     }
 }

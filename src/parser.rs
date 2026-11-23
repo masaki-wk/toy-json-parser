@@ -195,7 +195,7 @@ where
 
     // Parses a rest of the object.
     fn parse_rest_of_object(&mut self, current_depth: usize, begin_object_token_span: CodeSpan) -> Result<(Value, CodeSpan), ParseError> {
-        let mut buf: Vec<((String, CodeSpan), Box<Value>)> = Vec::new();
+        let mut buf: Vec<(Box<Value>, Box<Value>)> = Vec::new();
         let last_token_span = {
             let mut prev_token_span = begin_object_token_span;
             loop {
@@ -233,8 +233,8 @@ where
                         }
                     }
                 }
-                let (name_pair, value, last_token_span_of_item) = self.parse_pair_for_object(current_depth, begin_object_token_span, prev_token_span)?;
-                buf.push((name_pair, Box::new(value)));
+                let (name, value, last_token_span_of_item) = self.parse_pair_for_object(current_depth, begin_object_token_span, prev_token_span)?;
+                buf.push((Box::new(name), Box::new(value)));
                 prev_token_span = last_token_span_of_item;
             }
         };
@@ -250,7 +250,7 @@ where
         current_depth: usize,
         begin_object_token_span: CodeSpan,
         last_token_span: CodeSpan,
-    ) -> Result<((String, CodeSpan), Value, CodeSpan), ParseError> {
+    ) -> Result<(Value, Value, CodeSpan), ParseError> {
         let Some(result_for_name) = self.lexer.next() else {
             return Err(ParseError::UnclosedObject {
                 object_start: *begin_object_token_span.start(),
@@ -287,7 +287,11 @@ where
             },
             _ => e,
         })?;
-        Ok(((name, *token_for_name.span()), value, last_token_span))
+        Ok((
+            Value::new(ValueKind::Literal(Literal::String(name)), *token_for_name.span()),
+            value,
+            last_token_span,
+        ))
     }
 
     // Helper function to check exceeding maximum depth.
@@ -444,7 +448,10 @@ mod tests {
         let value_end = CodeLocation::new(value_start.line, value_start.column + 1);
         let end = CodeLocation::new(start.line, start.column + input.chars().count());
         let buf = vec![(
-            ("a".to_string(), CodeSpan::new(name_start, name_end)),
+            Box::new(Value::new(
+                ValueKind::Literal(Literal::String("a".to_string())),
+                CodeSpan::new(name_start, name_end),
+            )),
             Box::new(Value::new(
                 ValueKind::Literal(Literal::Number("0".to_string())),
                 CodeSpan::new(value_start, value_end),
@@ -470,14 +477,20 @@ mod tests {
         let end = CodeLocation::new(start.line, start.column + input.chars().count());
         let buf = vec![
             (
-                ("a".to_string(), CodeSpan::new(name1_start, name1_end)),
+                Box::new(Value::new(
+                    ValueKind::Literal(Literal::String("a".to_string())),
+                    CodeSpan::new(name1_start, name1_end),
+                )),
                 Box::new(Value::new(
                     ValueKind::Literal(Literal::Number("0".to_string())),
                     CodeSpan::new(value1_start, value1_end),
                 )),
             ),
             (
-                ("b".to_string(), CodeSpan::new(name2_start, name2_end)),
+                Box::new(Value::new(
+                    ValueKind::Literal(Literal::String("b".to_string())),
+                    CodeSpan::new(name2_start, name2_end),
+                )),
                 Box::new(Value::new(
                     ValueKind::Literal(Literal::Number("1".to_string())),
                     CodeSpan::new(value2_start, value2_end),
