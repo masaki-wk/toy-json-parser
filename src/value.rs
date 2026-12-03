@@ -68,6 +68,11 @@ impl Value {
     pub const fn display(&self, indent_width: usize) -> ValueDisplay<'_> {
         ValueDisplay::new(ValueDisplayMode::PrettyPrint(indent_width), &self.kind)
     }
+
+    /// Returns the iterator over the value as a tree.
+    pub fn iter(&self) -> ValueTreeIter<'_> {
+        ValueTreeIter::new(self)
+    }
 }
 
 impl fmt::Display for Value {
@@ -196,6 +201,69 @@ impl<'a> fmt::Display for ValueDisplay<'a> {
     }
 }
 
+#[derive(Debug, Clone)]
+enum Frame<'a> {
+    Value(&'a Value),
+    #[allow(clippy::vec_box)]
+    ArrayIter(&'a Vec<Box<Value>>, usize),
+    #[allow(clippy::vec_box)]
+    ObjectIter(&'a Vec<(Box<Value>, Box<Value>)>, usize),
+}
+
+#[derive(Debug, Clone)]
+pub struct ValueTreeIter<'a> {
+    stack: Vec<Frame<'a>>,
+}
+
+impl<'a> ValueTreeIter<'a> {
+    /// Creates a new [`ValueTreeIter`].
+    pub fn new(target: &'a Value) -> Self {
+        Self {
+            stack: vec![Frame::Value(target)],
+        }
+    }
+
+    fn take_item(&mut self) -> Option<(&'a Value, usize)> {
+        loop {
+            match self.stack.pop()? {
+                Frame::Value(x) => {
+                    let depth = self.stack.len();
+                    match &x.kind {
+                        ValueKind::Array(v) if !v.is_empty() => {
+                            self.stack.push(Frame::ArrayIter(v, 0));
+                        }
+                        ValueKind::Object(v) if !v.is_empty() => {
+                            self.stack.push(Frame::ObjectIter(v, 0));
+                        }
+                        ValueKind::Array(_) | ValueKind::Object(_) | ValueKind::Literal(_) => {}
+                    }
+                    return Some((x, depth));
+                }
+                Frame::ArrayIter(vect, i) => {
+                    if let Some(x) = vect.get(i) {
+                        self.stack.push(Frame::ArrayIter(vect, i + 1));
+                        self.stack.push(Frame::Value(x));
+                    }
+                }
+                Frame::ObjectIter(vect, i) => {
+                    if let Some((k, v)) = vect.get(i / 2) {
+                        self.stack.push(Frame::ObjectIter(vect, i + 1));
+                        self.stack.push(Frame::Value(if i % 2 == 0 { k } else { v }));
+                    }
+                }
+            }
+        }
+    }
+}
+
+impl<'a> Iterator for ValueTreeIter<'a> {
+    type Item = (&'a Value, usize);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        self.take_item()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -289,5 +357,34 @@ mod tests {
         let value = Value::new(ValueKind::Literal(Literal::Null), span);
         let kind = ValueKind::Object(vec![(Box::new(name0), Box::new(value.clone())), (Box::new(name1), Box::new(value))]);
         do_display_value_test(kind, expected_tostring, expected_prettyprint)
+    }
+
+    #[test]
+    fn value_tree_iter_visits_values_in_depth_first_order() {
+        let loc = CodeLocation::new(1, 1);
+        let span = CodeSpan::new(loc, loc);
+        let number_zero = Value::new(ValueKind::Literal(Literal::Number("0".to_string())), span);
+        let number_one = Value::new(ValueKind::Literal(Literal::Number("1".to_string())), span);
+        let string_foo_raw = "foo".to_string();
+        let string_bar_raw = "bar".to_string();
+        let string_baz_raw = "baz".to_string();
+        let string_foo_value = Value::new(ValueKind::Literal(Literal::String(string_foo_raw.clone())), span);
+        let string_bar_value = Value::new(ValueKind::Literal(Literal::String(string_bar_raw.clone())), span);
+        let string_baz_value = Value::new(ValueKind::Literal(Literal::String(string_baz_raw.clone())), span);
+        let array_zero_one = Value::new(ValueKind::Array(vec![Box::new(number_zero), Box::new(number_one)]), span);
+        let object = Value::new(
+            ValueKind::Object(vec![
+                (Box::new(string_foo_value), Box::new(array_zero_one)),
+                (Box::new(string_bar_value), Box::new(string_baz_value)),
+            ]),
+            span,
+        );
+
+        let values = ValueTreeIter::new(&object).map(|(value, _)| value.to_string()).collect::<Vec<_>>();
+
+        assert_eq!(
+            values,
+            vec![r#"{"foo": [0, 1], "bar": "baz"}"#, r#""foo""#, "[0, 1]", "0", "1", r#""bar""#, r#""baz""#],
+        );
     }
 }
