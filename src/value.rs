@@ -223,32 +223,36 @@ impl<'a> ValueTreeIter<'a> {
         }
     }
 
+    fn take_item_value(&mut self, x: &'a Value) -> Option<(&'a Value, usize)> {
+        let depth = self.stack.len();
+        match &x.kind {
+            ValueKind::Array(v) if !v.is_empty() => {
+                self.stack.push(Frame::ArrayIter(v, 0));
+            }
+            ValueKind::Object(v) if !v.is_empty() => {
+                self.stack.push(Frame::ObjectIter(v, 0));
+            }
+            ValueKind::Array(_) | ValueKind::Object(_) | ValueKind::Literal(_) => {}
+        }
+        Some((x, depth))
+    }
+
     fn take_item(&mut self) -> Option<(&'a Value, usize)> {
         loop {
             match self.stack.pop()? {
                 Frame::Value(x) => {
-                    let depth = self.stack.len();
-                    match &x.kind {
-                        ValueKind::Array(v) if !v.is_empty() => {
-                            self.stack.push(Frame::ArrayIter(v, 0));
-                        }
-                        ValueKind::Object(v) if !v.is_empty() => {
-                            self.stack.push(Frame::ObjectIter(v, 0));
-                        }
-                        ValueKind::Array(_) | ValueKind::Object(_) | ValueKind::Literal(_) => {}
-                    }
-                    return Some((x, depth));
+                    return self.take_item_value(x);
                 }
                 Frame::ArrayIter(vect, i) => {
                     if let Some(x) = vect.get(i) {
                         self.stack.push(Frame::ArrayIter(vect, i + 1));
-                        self.stack.push(Frame::Value(x));
+                        return self.take_item_value(x);
                     }
                 }
                 Frame::ObjectIter(vect, i) => {
                     if let Some((k, v)) = vect.get(i / 2) {
                         self.stack.push(Frame::ObjectIter(vect, i + 1));
-                        self.stack.push(Frame::Value(if i % 2 == 0 { k } else { v }));
+                        return self.take_item_value(if i % 2 == 0 { k } else { v });
                     }
                 }
             }
