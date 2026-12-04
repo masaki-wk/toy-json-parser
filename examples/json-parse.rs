@@ -20,10 +20,6 @@ mod app {
         /// Indent width
         #[arg(short, long, default_value_t = 2)]
         indent: usize,
-
-        /// Enable compact output
-        #[arg(short, long)]
-        compact: bool,
     }
 
     pub fn run(args: Args) -> Result<()> {
@@ -40,11 +36,7 @@ mod app {
         let lexer = Lexer::new(reader.chars());
         let mut parser = Parser::new(lexer);
         let value = parser.parse()?;
-        if args.compact {
-            println!("{value}");
-        } else {
-            println!("{}", value.display(args.indent));
-        }
+        println!("{}", value.display(args.indent));
         Ok(())
     }
 }
