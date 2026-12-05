@@ -9,6 +9,7 @@ fn main() -> anyhow::Result<()> {
 mod app {
     use anyhow::Result;
     use clap::Parser;
+    use toy_json_parser::{Value, ValueKind};
 
     /// JSON parser.
     #[derive(Parser, Debug)]
@@ -36,8 +37,54 @@ mod app {
         let lexer = Lexer::new(reader.chars());
         let mut parser = Parser::new(lexer);
         let value = parser.parse()?;
-        println!("{}", value.display(args.indent));
+        ValuePrinter::new(args.indent).print(&value);
         Ok(())
+    }
+
+    struct ValuePrinter {
+        indent_width: usize,
+    }
+
+    impl ValuePrinter {
+        pub fn new(indent_width: usize) -> Self {
+            Self { indent_width }
+        }
+
+        pub fn print(&self, value: &Value) {
+            let mut stack = Vec::new();
+            for (item, depth) in value.iter() {
+                self.wipe_stack(&mut stack, depth);
+                let s = match item.kind() {
+                    ValueKind::Array(_) => {
+                        stack.push(item);
+                        "["
+                    }
+                    ValueKind::Object(_) => {
+                        stack.push(item);
+                        "{"
+                    }
+                    ValueKind::Literal(l) => &l.to_string(),
+                };
+                self.print_string(depth, s);
+            }
+            self.wipe_stack(&mut stack, 0);
+        }
+
+        fn wipe_stack(&self, stack: &mut Vec<&Value>, target_depth: usize) {
+            while stack.len() > target_depth {
+                let s = match stack.pop().unwrap().kind() {
+                    ValueKind::Array(_) => "]",
+                    _ /* ValueKind::Object(_) */ => "}",
+                };
+                self.print_string(stack.len(), s);
+            }
+        }
+
+        fn print_string(&self, depth: usize, s: &str) {
+            let pad_width = self.indent_width * depth;
+            let pad = " ".repeat(pad_width);
+            println!("{pad}{s}");
+        }
     }
 }
 
