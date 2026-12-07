@@ -9,7 +9,7 @@ fn main() -> anyhow::Result<()> {
 mod app {
     use anyhow::Result;
     use clap::Parser;
-    use toy_json_parser::{Value, ValueKind};
+    use toy_json_parser::{CodeSpan, Value, ValueKind};
 
     /// JSON parser.
     #[derive(Parser, Debug)]
@@ -21,6 +21,10 @@ mod app {
         /// Indent width
         #[arg(short, long, default_value_t = 2)]
         indent: usize,
+
+        /// Enable Verbose output
+        #[arg(short, long)]
+        verbose: bool,
     }
 
     pub fn run(args: Args) -> Result<()> {
@@ -37,7 +41,7 @@ mod app {
         let lexer = Lexer::new(reader.chars());
         let mut parser = Parser::new(lexer);
         let value = parser.parse()?;
-        ValuePrinter::new(args.indent).print(&value);
+        ValuePrinter::new(args.indent, args.verbose).print(&value);
         Ok(())
     }
 
@@ -60,11 +64,12 @@ mod app {
 
     struct ValuePrinter {
         indent_width: usize,
+        verbose: bool,
     }
 
     impl ValuePrinter {
-        pub fn new(indent_width: usize) -> Self {
-            Self { indent_width }
+        pub fn new(indent_width: usize, verbose: bool) -> Self {
+            Self { indent_width, verbose }
         }
 
         pub fn print(&self, value: &Value) {
@@ -100,7 +105,7 @@ mod app {
                         (l.to_string(), suffix)
                     }
                 };
-                self.print_item(depth, &body, suffix);
+                self.print_item(depth, &body, suffix, Some(item.span()));
             }
             self.wipe_stack(&mut stack, 0);
         }
@@ -115,15 +120,19 @@ mod app {
                     Some(ValuePrinterStackItem { kind: _, len, index }) if index < len => Some(","),
                     _ => None,
                 };
-                self.print_item(stack.len(), body, suffix);
+                self.print_item(stack.len(), body, suffix, None);
             }
         }
 
-        fn print_item(&self, depth: usize, body: &str, suffix: Option<&str>) {
+        fn print_item(&self, depth: usize, body: &str, suffix: Option<&str>, span: Option<&CodeSpan>) {
             let pad_width = self.indent_width * depth;
             let pad = " ".repeat(pad_width);
             let suffix = suffix.unwrap_or("");
-            println!("{pad}{body}{suffix}");
+            let span = match (span, self.verbose) {
+                (Some(span), true) => format!(" {}", span),
+                _ => "".to_string(),
+            };
+            println!("{pad}{body}{suffix}{span}");
         }
     }
 }
