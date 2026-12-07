@@ -100,7 +100,7 @@ mod app {
                         (l.to_string(), suffix)
                     }
                 };
-                self.print_string(depth, &body, suffix);
+                self.print_item(depth, &body, suffix);
             }
             self.wipe_stack(&mut stack, 0);
         }
@@ -115,11 +115,11 @@ mod app {
                     Some(ValuePrinterStackItem { kind: _, len, index }) if index < len => Some(","),
                     _ => None,
                 };
-                self.print_string(stack.len(), body, suffix);
+                self.print_item(stack.len(), body, suffix);
             }
         }
 
-        fn print_string(&self, depth: usize, body: &str, suffix: Option<&str>) {
+        fn print_item(&self, depth: usize, body: &str, suffix: Option<&str>) {
             let pad_width = self.indent_width * depth;
             let pad = " ".repeat(pad_width);
             let suffix = suffix.unwrap_or("");
