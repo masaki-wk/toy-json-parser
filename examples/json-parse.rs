@@ -41,6 +41,23 @@ mod app {
         Ok(())
     }
 
+    enum ValuePrinterStackItemKind {
+        Array,
+        Object,
+    }
+
+    struct ValuePrinterStackItem {
+        kind: ValuePrinterStackItemKind,
+        len: usize,
+        index: usize,
+    }
+
+    impl ValuePrinterStackItem {
+        pub fn new(kind: ValuePrinterStackItemKind, len: usize, index: usize) -> Self {
+            Self { kind, len, index }
+        }
+    }
+
     struct ValuePrinter {
         indent_width: usize,
     }
@@ -54,36 +71,59 @@ mod app {
             let mut stack = Vec::new();
             for (item, depth) in value.iter() {
                 self.wipe_stack(&mut stack, depth);
-                let s = match item.kind() {
-                    ValueKind::Array(_) => {
-                        stack.push(item);
-                        "["
+                if let Some(ValuePrinterStackItem { kind: _, len: _, index }) = stack.last_mut() {
+                    *index += 1;
+                }
+                let (body, suffix) = match item.kind() {
+                    ValueKind::Array(v) => {
+                        stack.push(ValuePrinterStackItem::new(ValuePrinterStackItemKind::Array, v.len(), 0));
+                        ("[".to_string(), None)
                     }
-                    ValueKind::Object(_) => {
-                        stack.push(item);
-                        "{"
+                    ValueKind::Object(v) => {
+                        stack.push(ValuePrinterStackItem::new(ValuePrinterStackItemKind::Object, v.len() * 2, 0));
+                        ("{".to_string(), None)
                     }
-                    ValueKind::Literal(l) => &l.to_string(),
+                    ValueKind::Literal(l) => {
+                        let suffix = match stack.last() {
+                            Some(ValuePrinterStackItem {
+                                kind: ValuePrinterStackItemKind::Array,
+                                len,
+                                index,
+                            }) if index < len => Some(","),
+                            Some(ValuePrinterStackItem {
+                                kind: ValuePrinterStackItemKind::Object,
+                                len,
+                                index,
+                            }) if index < len => Some(if index % 2 != 0 { ":" } else { "," }),
+                            _ => None,
+                        };
+                        (l.to_string(), suffix)
+                    }
                 };
-                self.print_string(depth, s);
+                self.print_string(depth, &body, suffix);
             }
             self.wipe_stack(&mut stack, 0);
         }
 
-        fn wipe_stack(&self, stack: &mut Vec<&Value>, target_depth: usize) {
+        fn wipe_stack(&self, stack: &mut Vec<ValuePrinterStackItem>, target_depth: usize) {
             while stack.len() > target_depth {
-                let s = match stack.pop().unwrap().kind() {
-                    ValueKind::Array(_) => "]",
-                    _ /* ValueKind::Object(_) */ => "}",
+                let body = match stack.pop().unwrap().kind {
+                    ValuePrinterStackItemKind::Array => "]",
+                    ValuePrinterStackItemKind::Object => "}",
                 };
-                self.print_string(stack.len(), s);
+                let suffix = match stack.last() {
+                    Some(ValuePrinterStackItem { kind: _, len, index }) if index < len => Some(","),
+                    _ => None,
+                };
+                self.print_string(stack.len(), body, suffix);
             }
         }
 
-        fn print_string(&self, depth: usize, s: &str) {
+        fn print_string(&self, depth: usize, body: &str, suffix: Option<&str>) {
             let pad_width = self.indent_width * depth;
             let pad = " ".repeat(pad_width);
-            println!("{pad}{s}");
+            let suffix = suffix.unwrap_or("");
+            println!("{pad}{body}{suffix}");
         }
     }
 }
