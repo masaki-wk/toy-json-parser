@@ -9,7 +9,6 @@ fn main() -> anyhow::Result<()> {
 mod app {
     use anyhow::Result;
     use clap::Parser;
-    use toy_json_parser::{CodeSpan, Value, ValueKind};
 
     /// JSON parser.
     #[derive(Parser, Debug)]
@@ -28,6 +27,7 @@ mod app {
     }
 
     pub fn run(args: Args) -> Result<()> {
+        use crate::pretty_print::ValuePrinter;
         use std::fs::File;
         use std::io::{self, BufReader, Read};
         use toy_json_parser::{BufReadCharsExt as _, Lexer, Parser};
@@ -44,6 +44,10 @@ mod app {
         ValuePrinter::new(args.indent, args.verbose).print(&value);
         Ok(())
     }
+}
+
+mod pretty_print {
+    use toy_json_parser::{CodeSpan, Value, ValueKind};
 
     enum ValuePrinterStackItemKind {
         Array,
@@ -62,7 +66,7 @@ mod app {
         }
     }
 
-    struct ValuePrinter {
+    pub struct ValuePrinter {
         indent_width: usize,
         verbose: bool,
     }
