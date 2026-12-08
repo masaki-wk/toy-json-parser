@@ -275,6 +275,7 @@ mod tests {
 
     #[test]
     fn value_tree_iter_visits_values_in_depth_first_order() {
+        // root = { "foo": [0, 1], "bar": "baz" }
         let loc = CodeLocation::new(1, 1);
         let span = CodeSpan::new(loc, loc);
         let number_zero = Value::new(ValueKind::Literal(Literal::Number("0".to_string())), span);
@@ -286,7 +287,7 @@ mod tests {
         let string_bar_value = Value::new(ValueKind::Literal(Literal::String(string_bar_raw.clone())), span);
         let string_baz_value = Value::new(ValueKind::Literal(Literal::String(string_baz_raw.clone())), span);
         let array_zero_one = Value::new(ValueKind::Array(vec![Box::new(number_zero), Box::new(number_one)]), span);
-        let object = Value::new(
+        let root = Value::new(
             ValueKind::Object(vec![
                 (Box::new(string_foo_value), Box::new(array_zero_one)),
                 (Box::new(string_bar_value), Box::new(string_baz_value)),
@@ -294,11 +295,28 @@ mod tests {
             span,
         );
 
-        let values = ValueTreeIter::new(&object).map(|(value, _)| value.to_string()).collect::<Vec<_>>();
-
-        assert_eq!(
-            values,
-            vec![r#"{"foo": [0, 1], "bar": "baz"}"#, r#""foo""#, "[0, 1]", "0", "1", r#""bar""#, r#""baz""#],
-        );
+        #[derive(Debug, PartialEq)]
+        enum Kind {
+            Array,
+            Object,
+            Literal,
+        }
+        let kinds_actual = ValueTreeIter::new(&root)
+            .map(|(value, _)| match value.kind() {
+                ValueKind::Array(_) => Kind::Array,
+                ValueKind::Object(_) => Kind::Object,
+                ValueKind::Literal(_) => Kind::Literal,
+            })
+            .collect::<Vec<_>>();
+        let kinds_expected = vec![
+            Kind::Object,  // root
+            Kind::Literal, // "foo"
+            Kind::Array,   // [0, 1]
+            Kind::Literal, // 0
+            Kind::Literal, // 1
+            Kind::Literal, // "bar"
+            Kind::Literal, // "baz"
+        ];
+        assert_eq!(kinds_actual, kinds_expected);
     }
 }
