@@ -71,7 +71,7 @@ let input = r#"{
 let lexer = Lexer::new(input.chars());
 let mut parser = Parser::new(lexer);
 let value = parser.parse()?;
-println!("{}", value.display(4));
+println!("{}", value);
 ```
 
 This outputs the following:

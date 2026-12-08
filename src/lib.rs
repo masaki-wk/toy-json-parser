@@ -64,7 +64,7 @@
 //! let lexer = Lexer::new(input.chars());
 //! let mut parser = Parser::new(lexer);
 //! let value = parser.parse()?;
-//! println!("{}", value.display(4));
+//! println!("{}", value);
 //! # Ok(())
 //! # }
 //! ```
@@ -109,7 +109,6 @@ pub use lexer::Lexer;
 
 mod value;
 pub use value::Value;
-pub use value::ValueDisplay;
 pub use value::ValueKind;
 
 mod parse_error;
