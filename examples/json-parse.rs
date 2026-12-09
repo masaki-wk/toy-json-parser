@@ -49,19 +49,19 @@ mod app {
 mod pretty_print {
     use toy_json_parser::{CodeSpan, Value, ValueKind};
 
-    enum ValuePrinterStackItemKind {
+    enum StackItemKind {
         Array,
         Object,
     }
 
-    struct ValuePrinterStackItem {
-        kind: ValuePrinterStackItemKind,
+    struct StackItem {
+        kind: StackItemKind,
         len: usize,
         index: usize,
     }
 
-    impl ValuePrinterStackItem {
-        pub fn new(kind: ValuePrinterStackItemKind, len: usize, index: usize) -> Self {
+    impl StackItem {
+        pub fn new(kind: StackItemKind, len: usize, index: usize) -> Self {
             Self { kind, len, index }
         }
     }
@@ -80,27 +80,27 @@ mod pretty_print {
             let mut stack = Vec::new();
             for (item, depth) in value.iter() {
                 self.wipe_stack(&mut stack, depth);
-                if let Some(ValuePrinterStackItem { kind: _, len: _, index }) = stack.last_mut() {
+                if let Some(StackItem { kind: _, len: _, index }) = stack.last_mut() {
                     *index += 1;
                 }
                 let (body, suffix) = match item.kind() {
                     ValueKind::Array(v) => {
-                        stack.push(ValuePrinterStackItem::new(ValuePrinterStackItemKind::Array, v.len(), 0));
+                        stack.push(StackItem::new(StackItemKind::Array, v.len(), 0));
                         ("[".to_string(), None)
                     }
                     ValueKind::Object(v) => {
-                        stack.push(ValuePrinterStackItem::new(ValuePrinterStackItemKind::Object, v.len() * 2, 0));
+                        stack.push(StackItem::new(StackItemKind::Object, v.len() * 2, 0));
                         ("{".to_string(), None)
                     }
                     ValueKind::Literal(l) => {
                         let suffix = match stack.last() {
-                            Some(ValuePrinterStackItem {
-                                kind: ValuePrinterStackItemKind::Array,
+                            Some(StackItem {
+                                kind: StackItemKind::Array,
                                 len,
                                 index,
                             }) if index < len => Some(","),
-                            Some(ValuePrinterStackItem {
-                                kind: ValuePrinterStackItemKind::Object,
+                            Some(StackItem {
+                                kind: StackItemKind::Object,
                                 len,
                                 index,
                             }) if index < len => Some(if index % 2 != 0 { ":" } else { "," }),
@@ -114,14 +114,14 @@ mod pretty_print {
             self.wipe_stack(&mut stack, 0);
         }
 
-        fn wipe_stack(&self, stack: &mut Vec<ValuePrinterStackItem>, target_depth: usize) {
+        fn wipe_stack(&self, stack: &mut Vec<StackItem>, target_depth: usize) {
             while stack.len() > target_depth {
                 let body = match stack.pop().unwrap().kind {
-                    ValuePrinterStackItemKind::Array => "]",
-                    ValuePrinterStackItemKind::Object => "}",
+                    StackItemKind::Array => "]",
+                    StackItemKind::Object => "}",
                 };
                 let suffix = match stack.last() {
-                    Some(ValuePrinterStackItem { kind: _, len, index }) if index < len => Some(","),
+                    Some(StackItem { kind: _, len, index }) if index < len => Some(","),
                     _ => None,
                 };
                 self.print_item(stack.len(), body, suffix, None);
