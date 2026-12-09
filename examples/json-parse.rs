@@ -31,7 +31,7 @@ mod app {
     }
 
     pub fn run(args: Args) -> Result<()> {
-        use crate::pretty_print::ValuePrinter;
+        use crate::pretty_printer::PrettyPrinter;
         use std::fs::File;
         use std::io::{self, BufReader, Read};
         use toy_json_parser::{BufReadCharsExt as _, Lexer, Parser};
@@ -48,13 +48,13 @@ mod app {
         if args.compact {
             println!("{}", value);
         } else {
-            ValuePrinter::new(args.indent, args.verbose).print(&value);
+            PrettyPrinter::new(args.indent, args.verbose).print(&value);
         }
         Ok(())
     }
 }
 
-mod pretty_print {
+mod pretty_printer {
     use toy_json_parser::{CodeSpan, Value, ValueKind};
 
     enum StackItemKind {
@@ -74,12 +74,12 @@ mod pretty_print {
         }
     }
 
-    pub struct ValuePrinter {
+    pub struct PrettyPrinter {
         indent_width: usize,
         verbose: bool,
     }
 
-    impl ValuePrinter {
+    impl PrettyPrinter {
         pub fn new(indent_width: usize, verbose: bool) -> Self {
             Self { indent_width, verbose }
         }
