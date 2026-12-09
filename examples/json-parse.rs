@@ -21,6 +21,10 @@ mod app {
         #[arg(short, long, default_value_t = 2)]
         indent: usize,
 
+        /// Enable Compact output
+        #[arg(short, long)]
+        compact: bool,
+
         /// Enable Verbose output
         #[arg(short, long)]
         verbose: bool,
@@ -41,7 +45,11 @@ mod app {
         let lexer = Lexer::new(reader.chars());
         let mut parser = Parser::new(lexer);
         let value = parser.parse()?;
-        ValuePrinter::new(args.indent, args.verbose).print(&value);
+        if args.compact {
+            println!("{}", value);
+        } else {
+            ValuePrinter::new(args.indent, args.verbose).print(&value);
+        }
         Ok(())
     }
 }
