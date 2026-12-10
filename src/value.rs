@@ -1,4 +1,4 @@
-use std::fmt::{self, Display};
+use std::fmt::{self, Display as _};
 
 use crate::{CodeSpan, Literal};
 
