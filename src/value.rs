@@ -13,8 +13,7 @@ pub enum ValueKind {
     /// [`Parser`] stores pairs in the order in which they appear in the input.
     /// It does not check for duplicate names or change their order.
     ///
-    /// Each name is always a string in JSON, but is represented as `Box<Value>` here for consistency and extensibility
-    /// (e.g., to allow uniform handling of values and potential future extensions).
+    /// Each name is always a string in JSON, but is represented as `Box<Value>` here to support traversal by `ValueTreeIter`.
     ///
     /// [`Parser`]: crate::Parser
     ///
