@@ -59,10 +59,10 @@ Delimiter(RightBrace): [Ln 4, Col 1]
 ```
 
 The following example code of `Lexer` and `Parser` parses a JSON string into
-a value and prints it.
+a value, traverses the value as a tree, and prints each node.
 
 ```rust
-use toy_json_parser::{Lexer, Parser};
+use toy_json_parser::{Lexer, Parser, ValueKind};
 
 let input = r#"{
     "foo": null,
@@ -71,7 +71,15 @@ let input = r#"{
 let lexer = Lexer::new(input.chars());
 let mut parser = Parser::new(lexer);
 let value = parser.parse()?;
-println!("{}", value);
+for (item, depth) in value.iter() {
+    let s = match item.kind() {
+        ValueKind::Array(_) => "Array".to_string(),
+        ValueKind::Object(_) => "Object".to_string(),
+        ValueKind::Literal(lit) => lit.to_string(),
+    };
+    let spaces = "  ".repeat(depth);
+    println!("{}{}", spaces, s);
+}
 ```
 
 This outputs the following:
