@@ -84,7 +84,7 @@ mod tests {
             .args(["run", "--example", "json-tokenize"])
             .stdin(Stdio::piped())
             .spawn()?;
-        child.stdin.as_mut().unwrap().write_all(input.as_bytes())?;
+        child.stdin.take().expect("failed to open stdin").write_all(input.as_bytes())?;
         let status = child.wait()?;
         ensure!(status.success());
         Ok(())
