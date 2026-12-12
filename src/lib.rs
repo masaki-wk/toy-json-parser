@@ -50,10 +50,10 @@
 //! ```
 //!
 //! The following example code of [`Lexer`] and [`Parser`] parses a JSON string into
-//! a value and prints it.
+//! a value, traverses the value as a tree, and prints each node.
 //!
 //! ```rust
-//! use toy_json_parser::{Lexer, Parser};
+//! use toy_json_parser::{Lexer, Parser, ValueKind};
 //! # use toy_json_parser::ParseError;
 //!
 //! # fn test() -> Result<(), ParseError> {
@@ -64,7 +64,15 @@
 //! let lexer = Lexer::new(input.chars());
 //! let mut parser = Parser::new(lexer);
 //! let value = parser.parse()?;
-//! println!("{}", value.display(4));
+//! for (item, depth) in value.iter() {
+//!     let item_str = match item.kind() {
+//!         ValueKind::Array(_) => "Array".to_string(),
+//!         ValueKind::Object(_) => "Object".to_string(),
+//!         ValueKind::Literal(lit) => lit.to_string(),
+//!     };
+//!     let spaces = "  ".repeat(depth);
+//!     println!("{}{}: {}", spaces, item_str, item.span());
+//! }
 //! # Ok(())
 //! # }
 //! ```
@@ -72,13 +80,13 @@
 //! This outputs the following:
 //!
 //! ```text
-//! {
-//!     "foo": null,
-//!     "bar": [
-//!         0,
-//!         1
-//!     ]
-//! }
+//! Object: [Ln 1, Col 1 - Ln 4, Col 2]
+//!   "foo": [Ln 2, Col 5-10]
+//!   null: [Ln 2, Col 12-16]
+//!   "bar": [Ln 3, Col 5-10]
+//!   Array: [Ln 3, Col 12-18]
+//!     0: [Ln 3, Col 13-14]
+//!     1: [Ln 3, Col 16-17]
 //! ```
 
 #![warn(missing_docs)]
@@ -109,7 +117,6 @@ pub use lexer::Lexer;
 
 mod value;
 pub use value::Value;
-pub use value::ValueDisplay;
 pub use value::ValueKind;
 
 mod parse_error;
