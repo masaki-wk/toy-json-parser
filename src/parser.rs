@@ -295,7 +295,7 @@ where
     }
 
     // Helper function to check exceeding maximum depth.
-    fn exceeds_max_depth(&self, current_depth: usize) -> bool {
+    const fn exceeds_max_depth(&self, current_depth: usize) -> bool {
         current_depth >= self.max_depth
     }
 }
