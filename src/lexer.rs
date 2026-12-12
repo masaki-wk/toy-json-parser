@@ -440,6 +440,12 @@ mod tests {
     }
 
     #[test]
+    fn tokenize_number_positive_exponential_notation_zero() {
+        let s = "1.23e0";
+        take_single_valid_token(s, TokenKind::Literal(Literal::Number(s.to_string())))
+    }
+
+    #[test]
     fn tokenize_number_positive_exponential_notation_large() {
         let s = "1.23e+2";
         take_single_valid_token(s, TokenKind::Literal(Literal::Number(s.to_string())))
@@ -452,8 +458,20 @@ mod tests {
     }
 
     #[test]
+    fn tokenize_number_negative_exponential_notation_zero() {
+        let s = "-1.23e0";
+        take_single_valid_token(s, TokenKind::Literal(Literal::Number(s.to_string())))
+    }
+
+    #[test]
     fn tokenize_number_negative_exponential_notation_large() {
         let s = "-1.23e+2";
+        take_single_valid_token(s, TokenKind::Literal(Literal::Number(s.to_string())))
+    }
+
+    #[test]
+    fn tokenize_number_positive_exponential_notation_from_zero() {
+        let s = "0.12e0";
         take_single_valid_token(s, TokenKind::Literal(Literal::Number(s.to_string())))
     }
 
