@@ -416,7 +416,13 @@ mod tests {
     }
 
     #[test]
-    fn tokenize_number_positive_decimal_fraction() {
+    fn tokenize_number_positive_decimal_fraction_small() {
+        let s = "0.12";
+        take_single_valid_token(s, TokenKind::Literal(Literal::Number(s.to_string())))
+    }
+
+    #[test]
+    fn tokenize_number_positive_decimal_fraction_large() {
         let s = "12.3";
         take_single_valid_token(s, TokenKind::Literal(Literal::Number(s.to_string())))
     }
