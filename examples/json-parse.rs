@@ -8,7 +8,6 @@ fn main() -> anyhow::Result<()> {
 
 mod app {
     use anyhow::Result;
-    use toy_json_parser::Value;
 
     /// JSON parser.
     #[derive(clap::Parser, Debug)]
@@ -32,7 +31,7 @@ mod app {
 
     pub fn run(args: Args) -> Result<()> {
         use std::fs::File;
-        use std::io::{self, BufReader, BufWriter, Read};
+        use std::io::{self, BufReader, BufWriter, Read, Write as _};
         use toy_json_parser::{BufReadCharsExt as _, Lexer, Parser};
 
         let reader: BufReader<Box<dyn Read>> = BufReader::new(if args.file == "-" {
@@ -44,28 +43,13 @@ mod app {
         let lexer = Lexer::new(reader.chars());
         let mut parser = Parser::new(lexer);
         let value = parser.parse()?;
-        let out = BufWriter::new(io::stdout().lock());
+        let mut out = BufWriter::new(io::stdout().lock());
         if args.compact {
-            parse_compact(out, value)
+            writeln!(out, "{}", value)?;
         } else {
-            parse_normal(args.indent, args.verbose, out, value)
+            use crate::pretty_printer::PrettyPrinter;
+            PrettyPrinter::new(args.indent, args.verbose).print(out, &value)?;
         }
-    }
-
-    fn parse_compact<W>(mut out: W, value: Value) -> Result<()>
-    where
-        W: std::io::Write,
-    {
-        writeln!(out, "{}", value)?;
-        Ok(())
-    }
-
-    fn parse_normal<W>(indent: usize, verbose: bool, out: W, value: Value) -> Result<()>
-    where
-        W: std::io::Write,
-    {
-        use crate::pretty_printer::PrettyPrinter;
-        PrettyPrinter::new(indent, verbose).print(out, &value)?;
         Ok(())
     }
 }
