@@ -8,11 +8,10 @@ fn main() -> anyhow::Result<()> {
 
 mod app {
     use anyhow::Result;
-    use clap::Parser;
     use toy_json_parser::Lexer;
 
     /// JSON tokenizer.
-    #[derive(Parser, Debug)]
+    #[derive(clap::Parser, Debug)]
     pub struct Args {
         /// JSON file
         #[arg(default_value = "-")]
