@@ -34,33 +34,37 @@ mod app {
             Box::new(File::open(args.file)?)
         });
 
+        let out = io::stdout();
         let lexer = Lexer::new(reader.chars());
         if args.verbose {
-            tokenize_verbose(lexer)
+            tokenize_verbose(out, lexer)
         } else {
-            tokenize_normal(lexer)
+            tokenize_normal(out, lexer)
         }
     }
 
-    fn tokenize_normal<T>(lexer: Lexer<T>) -> Result<()>
+    fn tokenize_normal<W, T>(mut out: W, lexer: Lexer<T>) -> Result<()>
     where
+        W: std::io::Write,
         T: Iterator<Item = char>,
     {
         for (i, result) in lexer.enumerate() {
             if i > 0 {
-                print!(" ")
+                write!(out, " ")?
             }
             match result {
-                Ok(token) => print!("{token}"),
-                Err(error) => print!("{error}"),
+                Ok(token) => write!(out, "{token}")?,
+                Err(error) => write!(out, "{error}")?,
             }
         }
-        println!();
+        writeln!(out)?;
+        out.flush()?;
         Ok(())
     }
 
-    fn tokenize_verbose<T>(lexer: Lexer<T>) -> Result<()>
+    fn tokenize_verbose<W, T>(mut out: W, lexer: Lexer<T>) -> Result<()>
     where
+        W: std::io::Write,
         T: Iterator<Item = char>,
     {
         let results = lexer
@@ -75,14 +79,11 @@ mod app {
         let width_span = token_lens.clone().map(|(_, _, x)| x).max().unwrap_or(0);
         for x in results {
             match x {
-                Ok((raw, kind, span)) => {
-                    println!("{raw:width_raw$} {kind:width_kind$} {span:width_span$}")
-                }
-                Err(s) => {
-                    println!("{s}")
-                }
+                Ok((raw, kind, span)) => writeln!(out, "{raw:width_raw$} {kind:width_kind$} {span:width_span$}")?,
+                Err(s) => writeln!(out, "{s}")?,
             }
         }
+        out.flush()?;
         Ok(())
     }
 }
