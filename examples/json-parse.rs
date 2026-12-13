@@ -8,10 +8,9 @@ fn main() -> anyhow::Result<()> {
 
 mod app {
     use anyhow::Result;
-    use clap::Parser;
 
     /// JSON parser.
-    #[derive(Parser, Debug)]
+    #[derive(clap::Parser, Debug)]
     pub struct Args {
         /// JSON file
         #[arg(default_value = "-")]
