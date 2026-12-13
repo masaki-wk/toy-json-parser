@@ -44,21 +44,28 @@ mod app {
         let lexer = Lexer::new(reader.chars());
         let mut parser = Parser::new(lexer);
         let value = parser.parse()?;
+        let out = io::stdout();
         if args.compact {
-            parse_compact(value)
+            parse_compact(out, value)
         } else {
-            parse_normal(args.indent, args.verbose, value)
+            parse_normal(args.indent, args.verbose, out, value)
         }
     }
 
-    fn parse_compact(value: Value) -> Result<()> {
-        println!("{}", value);
+    fn parse_compact<W>(mut out: W, value: Value) -> Result<()>
+    where
+        W: std::io::Write,
+    {
+        writeln!(out, "{}", value)?;
         Ok(())
     }
 
-    fn parse_normal(indent: usize, verbose: bool, value: Value) -> Result<()> {
+    fn parse_normal<W>(indent: usize, verbose: bool, mut out: W, value: Value) -> Result<()>
+    where
+        W: std::io::Write,
+    {
         use crate::pretty_printer::PrettyPrinter;
-        print!("{}", PrettyPrinter::new(indent, verbose, &value));
+        write!(out, "{}", PrettyPrinter::new(indent, verbose, &value))?;
         Ok(())
     }
 }
