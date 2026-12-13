@@ -8,10 +8,9 @@ fn main() -> anyhow::Result<()> {
 
 mod app {
     use anyhow::Result;
-    use clap::Parser;
 
     /// JSON parser.
-    #[derive(Parser, Debug)]
+    #[derive(clap::Parser, Debug)]
     pub struct Args {
         /// JSON file
         #[arg(default_value = "-")]
@@ -31,9 +30,8 @@ mod app {
     }
 
     pub fn run(args: Args) -> Result<()> {
-        use crate::pretty_printer::PrettyPrinter;
         use std::fs::File;
-        use std::io::{self, BufReader, Read};
+        use std::io::{self, BufReader, BufWriter, Read, Write as _};
         use toy_json_parser::{BufReadCharsExt as _, Lexer, Parser};
 
         let reader: BufReader<Box<dyn Read>> = BufReader::new(if args.file == "-" {
@@ -45,17 +43,19 @@ mod app {
         let lexer = Lexer::new(reader.chars());
         let mut parser = Parser::new(lexer);
         let value = parser.parse()?;
+        let mut out = BufWriter::new(io::stdout().lock());
         if args.compact {
-            println!("{}", value);
+            writeln!(out, "{}", value)?;
+            out.flush()?;
         } else {
-            println!("{}", PrettyPrinter::new(args.indent, args.verbose, &value));
+            use crate::pretty_printer::PrettyPrinter;
+            PrettyPrinter::new(args.indent, args.verbose).print(out, &value)?;
         }
         Ok(())
     }
 }
 
 mod pretty_printer {
-    use std::fmt;
     use toy_json_parser::{CodeSpan, Value, ValueKind};
 
     enum StackItemKind {
@@ -77,23 +77,25 @@ mod pretty_printer {
 
     /// Pretty-printer for formatting a parsed JSON value.
     #[derive(Debug, Clone)]
-    pub struct PrettyPrinter<'a> {
+    pub struct PrettyPrinter {
         indent_width: usize,
         verbose: bool,
-        value: &'a Value,
     }
 
-    impl<'a> PrettyPrinter<'a> {
+    impl PrettyPrinter {
         /// Creates a new `PrettyPrinter`.
-        pub fn new(indent_width: usize, verbose: bool, value: &'a Value) -> Self {
-            Self { indent_width, verbose, value }
+        pub fn new(indent_width: usize, verbose: bool) -> Self {
+            Self { indent_width, verbose }
         }
 
-        /// Formats the value in `PrettyPrinter`.
-        pub fn format(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        /// Prints the given value.
+        pub fn print<W>(&self, mut out: W, value: &Value) -> std::io::Result<()>
+        where
+            W: std::io::Write,
+        {
             let mut stack = Vec::new();
-            for (item, depth) in self.value.iter() {
-                self.wipe_stack(f, &mut stack, depth)?;
+            for (item, depth) in value.iter() {
+                self.wipe_stack(&mut out, &mut stack, depth)?;
                 if let Some(StackItem { kind: _, len: _, index }) = stack.last_mut() {
                     *index += 1;
                 }
@@ -123,14 +125,18 @@ mod pretty_printer {
                         (l.to_string(), suffix)
                     }
                 };
-                self.format_item(f, depth, &body, suffix, Some(item.span()))?;
+                self.print_item(&mut out, depth, &body, suffix, Some(item.span()))?;
             }
-            self.wipe_stack(f, &mut stack, 0)?;
+            self.wipe_stack(&mut out, &mut stack, 0)?;
+            out.flush()?;
             Ok(())
         }
 
-        // Helper function of format(): wipes the given stack.
-        fn wipe_stack(&self, f: &mut fmt::Formatter, stack: &mut Vec<StackItem>, target_depth: usize) -> fmt::Result {
+        // Helper function of print(): wipes the given stack.
+        fn wipe_stack<W>(&self, out: &mut W, stack: &mut Vec<StackItem>, target_depth: usize) -> std::io::Result<()>
+        where
+            W: std::io::Write,
+        {
             while stack.len() > target_depth {
                 let body = match stack.pop().unwrap().kind {
                     StackItemKind::Array => "]",
@@ -140,13 +146,16 @@ mod pretty_printer {
                     Some(StackItem { kind: _, len, index }) if index < len => Some(","),
                     _ => None,
                 };
-                self.format_item(f, stack.len(), body, suffix, None)?;
+                self.print_item(out, stack.len(), body, suffix, None)?;
             }
             Ok(())
         }
 
-        // Helper function of format(): formats the given item.
-        fn format_item(&self, f: &mut fmt::Formatter, depth: usize, body: &str, suffix: Option<&str>, span: Option<&CodeSpan>) -> fmt::Result {
+        // Helper function of print(): prints the given item.
+        fn print_item<W>(&self, out: &mut W, depth: usize, body: &str, suffix: Option<&str>, span: Option<&CodeSpan>) -> std::io::Result<()>
+        where
+            W: std::io::Write,
+        {
             let pad_width = self.indent_width * depth;
             let pad = " ".repeat(pad_width);
             let suffix = suffix.unwrap_or("");
@@ -154,13 +163,7 @@ mod pretty_printer {
                 (Some(span), true) => format!(" {}", span),
                 _ => "".to_string(),
             };
-            writeln!(f, "{pad}{body}{suffix}{span}")
-        }
-    }
-
-    impl<'a> fmt::Display for PrettyPrinter<'a> {
-        fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-            self.format(f)
+            writeln!(out, "{pad}{body}{suffix}{span}")
         }
     }
 }
