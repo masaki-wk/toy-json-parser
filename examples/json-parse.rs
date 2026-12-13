@@ -46,6 +46,7 @@ mod app {
         let mut out = BufWriter::new(io::stdout().lock());
         if args.compact {
             writeln!(out, "{}", value)?;
+            out.flush()?;
         } else {
             use crate::pretty_printer::PrettyPrinter;
             PrettyPrinter::new(args.indent, args.verbose).print(out, &value)?;
@@ -127,6 +128,7 @@ mod pretty_printer {
                 self.print_item(&mut out, depth, &body, suffix, Some(item.span()))?;
             }
             self.wipe_stack(&mut out, &mut stack, 0)?;
+            out.flush()?;
             Ok(())
         }
 
