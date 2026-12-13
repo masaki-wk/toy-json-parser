@@ -8,6 +8,7 @@ fn main() -> anyhow::Result<()> {
 
 mod app {
     use anyhow::Result;
+    use toy_json_parser::Value;
 
     /// JSON parser.
     #[derive(clap::Parser, Debug)]
@@ -30,7 +31,6 @@ mod app {
     }
 
     pub fn run(args: Args) -> Result<()> {
-        use crate::pretty_printer::PrettyPrinter;
         use std::fs::File;
         use std::io::{self, BufReader, Read};
         use toy_json_parser::{BufReadCharsExt as _, Lexer, Parser};
@@ -45,10 +45,20 @@ mod app {
         let mut parser = Parser::new(lexer);
         let value = parser.parse()?;
         if args.compact {
-            println!("{}", value);
+            parse_compact(value)
         } else {
-            println!("{}", PrettyPrinter::new(args.indent, args.verbose, &value));
+            parse_normal(args.indent, args.verbose, value)
         }
+    }
+
+    fn parse_compact(value: Value) -> Result<()> {
+        println!("{}", value);
+        Ok(())
+    }
+
+    fn parse_normal(indent: usize, verbose: bool, value: Value) -> Result<()> {
+        use crate::pretty_printer::PrettyPrinter;
+        print!("{}", PrettyPrinter::new(indent, verbose, &value));
         Ok(())
     }
 }
