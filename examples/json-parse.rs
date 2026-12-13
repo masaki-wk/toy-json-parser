@@ -32,7 +32,7 @@ mod app {
 
     pub fn run(args: Args) -> Result<()> {
         use std::fs::File;
-        use std::io::{self, BufReader, Read};
+        use std::io::{self, BufReader, BufWriter, Read};
         use toy_json_parser::{BufReadCharsExt as _, Lexer, Parser};
 
         let reader: BufReader<Box<dyn Read>> = BufReader::new(if args.file == "-" {
@@ -44,7 +44,7 @@ mod app {
         let lexer = Lexer::new(reader.chars());
         let mut parser = Parser::new(lexer);
         let value = parser.parse()?;
-        let out = io::stdout();
+        let out = BufWriter::new(io::stdout().lock());
         if args.compact {
             parse_compact(out, value)
         } else {
