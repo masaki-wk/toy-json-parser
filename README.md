@@ -77,7 +77,7 @@ for (item, depth) in value.iter() {
         ValueKind::Object(_) => "Object".to_string(),
         ValueKind::Literal(lit) => lit.to_string(),
     };
-    let spaces = "  ".repeat(depth);
+    let spaces = " ".repeat(depth * 2);
     println!("{}{}: {}", spaces, item_str, item.span());
 }
 ```
