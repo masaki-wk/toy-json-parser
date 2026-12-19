@@ -49,12 +49,12 @@ pub enum Literal {
     ///
     Number(std::string::String),
 
-    /// A JSON string literal, e.g. `foo` or `bar`.
+    /// A JSON string literal, e.g. `"foo"` or `"bar"`.
     ///
-    /// The surrounding quotes are removed, but escape sequences are preserved.
+    /// The surrounding quotes are not stored, but escape sequences are preserved.
     ///
     /// This variant is intended to contain values produced by [`Lexer`].
-    /// Manually constructed values are not guaranteed to be valid JSON strings.
+    /// Manually constructed `Literal::String` values are not guaranteed to be valid JSON strings.
     ///
     /// [`Lexer`]: crate::Lexer
     ///
