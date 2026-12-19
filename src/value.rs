@@ -8,7 +8,7 @@ pub enum ValueKind {
     /// A JSON array value containing zero or more JSON values.
     Array(Vec<Box<Value>>),
 
-    /// A JSON object value containing zero or more name-value pairs.
+    /// A JSON object value containing zero or more name/value pairs.
     ///
     /// [`Parser`] stores pairs in the order in which they appear in the input.
     /// It does not check for duplicate names or change their order.
@@ -103,7 +103,7 @@ impl Value {
         &self.span
     }
 
-    /// Returns the iterator over the value as a tree.
+    /// Returns an iterator that traverses this value and its descendants in depth-first order.
     pub fn iter(&self) -> ValueTreeIter<'_> {
         ValueTreeIter::new(self)
     }
@@ -124,6 +124,7 @@ enum Frame<'a> {
     ObjectIter(&'a Vec<(Box<Value>, Box<Value>)>, usize),
 }
 
+/// An iterator that traverses a [`Value`] tree in depth-first order.
 #[derive(Debug, Clone)]
 pub struct ValueTreeIter<'a> {
     stack: Vec<Frame<'a>>,
