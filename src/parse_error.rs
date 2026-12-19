@@ -8,51 +8,51 @@ use crate::{CodeLocation, Delimiter, LexicalErrorKind, Literal};
 ///
 #[derive(Debug, PartialEq, Clone)]
 pub enum ParseError {
-    /// Lexical error occurred at [`CodeLocation`].
+    /// A lexical error occurred at [`CodeLocation`].
     LexicalError(LexicalErrorKind, String, CodeLocation),
 
     /// The input was empty.
     EmptyInput,
 
-    /// Unexpected trailing token at [`CodeLocation`] after the end of the JSON input.
+    /// An unexpected trailing token at [`CodeLocation`] after the end of the JSON input.
     TrailingToken(CodeLocation),
 
-    /// Unexpected delimiter encountered at [`CodeLocation`].
+    /// An unexpected delimiter encountered at [`CodeLocation`].
     UnexpectedDelimiter(Delimiter, CodeLocation),
 
-    /// Array was missing its closing `]`.
+    /// An array is missing its closing `]`.
     #[allow(missing_docs)]
     UnclosedArray { array_start: CodeLocation, error_at: CodeLocation },
 
-    /// Object was missing its closing `}`.
+    /// An object is missing its closing `}`.
     #[allow(missing_docs)]
     UnclosedObject { object_start: CodeLocation, error_at: CodeLocation },
 
-    /// Array was missing `,` separator between array elements.
+    /// An array is missing `,` separator between array elements.
     #[allow(missing_docs)]
     ArrayMissingSeparator { array_start: CodeLocation, error_at: CodeLocation },
 
-    /// Array contains a trailing comma after the last item.
+    /// An array contains a trailing comma after the last item.
     #[allow(missing_docs)]
     ArrayContainsTrailingComma { array_start: CodeLocation, error_at: CodeLocation },
 
-    /// Object was missing `,` separator between object members.
+    /// An object is missing `,` separator between object members.
     #[allow(missing_docs)]
     ObjectMissingSeparator { object_start: CodeLocation, error_at: CodeLocation },
 
-    /// Object contains a trailing comma after the last item.
+    /// An object contains a trailing comma after the last item.
     #[allow(missing_docs)]
     ObjectContainsTrailingComma { object_start: CodeLocation, error_at: CodeLocation },
 
-    /// Object member name was not a string.
-    /// The offending literal and its location are reported in the first and second fields.
+    /// An object member name is not a string.
+    /// This variant contains the offending literal and its location.
     ObjectMemberNameNotString(Literal, CodeLocation),
 
-    /// Object member was missing `:` separator after the member name.
+    /// An object member is missing `:` separator after the member name.
     #[allow(missing_docs)]
     ObjectMemberMissingSeparator { member_start: CodeLocation, error_at: CodeLocation },
 
-    /// Object member was missing value after `:` separator.
+    /// An object member is missing value after `:` separator.
     #[allow(missing_docs)]
     ObjectMemberMissingValue { member_start: CodeLocation, error_at: CodeLocation },
 

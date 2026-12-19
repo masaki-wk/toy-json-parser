@@ -12,19 +12,19 @@ mod app {
     /// JSON parser.
     #[derive(clap::Parser, Debug)]
     pub struct Args {
-        /// JSON file
+        /// JSON file to read; "-" reads from standard input
         #[arg(default_value = "-")]
         file: String,
 
-        /// Indent width
+        /// Indentation width
         #[arg(short, long, default_value_t = 2)]
         indent: usize,
 
-        /// Enable Compact output
+        /// Enable compact output
         #[arg(short, long)]
         compact: bool,
 
-        /// Enable Verbose output
+        /// Enable verbose output
         #[arg(short, long)]
         verbose: bool,
     }

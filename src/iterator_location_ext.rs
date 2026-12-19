@@ -46,12 +46,12 @@ where
     }
 }
 
-/// Extends [`Iterator`] trait with [`locate`] method which gives the located iterator.
+/// Extends [`Iterator`] trait with [`locate`] method that creates a located iterator.
 ///
 /// [`locate`]: IteratorLocationExt::locate
 ///
 pub trait IteratorLocationExt: Iterator {
-    /// Creates an iterator which gives a tuple of a current [`CodeLocation`] and an item from [`Iterator`].
+    /// Creates an iterator that yields a current [`CodeLocation`] and an item as a tuple.
     fn locate(self) -> LocatedIterator<Self>
     where
         Self: Sized,

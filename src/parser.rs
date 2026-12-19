@@ -30,7 +30,7 @@ use crate::{CodeSpan, Delimiter, LexicalError, Literal, ParseError, Token, Token
 /// let lexer = Lexer::new(input.chars());
 /// let mut parser = Parser::new(lexer);
 ///
-/// // Parse the input and stores the JSON value to the variable
+/// // Parse the input and store the JSON value in a variable
 /// let value = parser.parse()?;
 /// # Ok(())
 /// # }

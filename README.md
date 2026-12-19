@@ -23,8 +23,8 @@ problems easier to diagnose.
 
 ## Examples
 
-The following example code of `Lexer` tokenizes a JSON string into tokens and
-prints their kinds and spans.
+The following example code uses `Lexer` to tokenize a JSON string into tokens
+and prints their kinds and spans.
 
 ```rust
 use toy_json_parser::Lexer;
@@ -58,8 +58,8 @@ Delimiter(RightBracket): [Ln 3, Col 17]
 Delimiter(RightBrace): [Ln 4, Col 1]
 ```
 
-The following example code of `Lexer` and `Parser` parses a JSON string into
-a value, traverses the value as a tree, and prints each node.
+The following example uses `Lexer` and `Parser` to parse a JSON string into
+a value, traverses the value as a tree, and print each node.
 
 ```rust
 use toy_json_parser::{Lexer, Parser, ValueKind};

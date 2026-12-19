@@ -13,11 +13,11 @@ mod app {
     /// JSON tokenizer.
     #[derive(clap::Parser, Debug)]
     pub struct Args {
-        /// JSON file
+        /// JSON file to read; "-" reads from standard input
         #[arg(default_value = "-")]
         file: String,
 
-        /// Enable Verbose output
+        /// Enable verbose output
         #[arg(short, long)]
         verbose: bool,
     }
