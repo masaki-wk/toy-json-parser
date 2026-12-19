@@ -8,34 +8,34 @@ use crate::CodeLocation;
 ///
 #[derive(Debug, PartialEq, Clone)]
 pub enum LexicalErrorKind {
-    /// Unexpected character was found.
+    /// An unexpected character.
     UnexpectedChar,
 
-    /// Unquoted string was found.
+    /// An unquoted string.
     UnquotedString,
 
-    /// String was not terminated by a closing `"`.
+    /// The string is not terminated by a closing `"`.
     UnterminatedString,
 
-    /// Number has a leading zero before integer component digits.
+    /// The number contains a leading zero before integer component digits.
     NumberContainsLeadingZero,
 
-    /// Number was missing integer digits.
+    /// The number is missing integer digits.
     NumberMissingIntegerDigits,
 
-    /// Number has a decimal point but no fraction digits.
+    /// The number contains a decimal point but no fraction digits.
     NumberMissingFractionDigits,
 
-    /// Number has an exponent indicator but no exponent digits.
+    /// The number contains an exponent indicator but no exponent digits.
     NumberMissingExponentDigits,
 
-    /// String contains an unescaped control character.
+    /// The string contains an unescaped control character.
     StringContainsUnescapedControlChar,
 
-    /// String contains an invalid escape sequence.
+    /// The string contains an invalid escape sequence.
     StringContainsInvalidEscapeSequence,
 
-    /// String contains a `\u` escape that is not followed by four hexadecimal digits.
+    /// The string contains a `\u` escape that is not followed by four hexadecimal digits.
     StringContainsInvalidUnicodeEscape,
 }
 
