@@ -113,6 +113,11 @@ impl Token {
         Self { kind, span }
     }
 
+    /// Converts the token into a pair of the kind and the span.
+    pub fn into_parts(self) -> (TokenKind, CodeSpan) {
+        (self.kind, self.span)
+    }
+
     /// Returns the kind of the token.
     pub const fn kind(&self) -> &TokenKind {
         &self.kind
