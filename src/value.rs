@@ -19,7 +19,7 @@ pub enum ValueKind {
     ///
     Object(Vec<(Box<Value>, Box<Value>)>),
 
-    /// A JSON value represented by a literal, such as a number, string, boolean, or `null`.
+    /// A JSON literal, such as a number, string, boolean, or `null`.
     Literal(Literal),
 }
 
