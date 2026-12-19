@@ -122,6 +122,16 @@ impl Token {
     pub const fn span(&self) -> &CodeSpan {
         &self.span
     }
+
+    /// Converts the token into a kind.
+    pub fn into_kind(self) -> TokenKind {
+        self.kind
+    }
+
+    /// Converts the token into a span.
+    pub fn into_span(self) -> CodeSpan {
+        self.span
+    }
 }
 
 impl fmt::Display for Token {
