@@ -109,12 +109,15 @@ where
         }
         let (token_category, token_span) = if let Some(result) = self.lexer.next() {
             match result {
-                Ok(token) => match token.kind() {
-                    TokenKind::Delimiter(Delimiter::LeftBracket) => Ok((TokenCategory::BeginArray, *token.span())),
-                    TokenKind::Delimiter(Delimiter::LeftBrace) => Ok((TokenCategory::BeginObject, *token.span())),
-                    TokenKind::Delimiter(delim) => Err(ParseError::UnexpectedDelimiter(delim.clone(), token.span().start)),
-                    TokenKind::Literal(lit) => Ok((TokenCategory::Literal(lit.clone()), *token.span())),
-                },
+                Ok(token) => {
+                    let token_span = token.span().clone();
+                    match token.kind() {
+                        TokenKind::Delimiter(Delimiter::LeftBracket) => Ok((TokenCategory::BeginArray, token_span)),
+                        TokenKind::Delimiter(Delimiter::LeftBrace) => Ok((TokenCategory::BeginObject, token_span)),
+                        TokenKind::Delimiter(delim) => Err(ParseError::UnexpectedDelimiter(delim.clone(), token_span.start)),
+                        TokenKind::Literal(lit) => Ok((TokenCategory::Literal(lit.clone()), token_span)),
+                    }
+                }
                 Err(error) => Err(ParseError::LexicalError(error.kind, error.string, error.location)),
             }
         } else {
@@ -128,7 +131,7 @@ where
             TokenCategory::BeginObject => self.parse_rest_of_object(current_depth, token_span),
             TokenCategory::Literal(lit) => {
                 let kind = ValueKind::Literal(lit);
-                Ok((Value::new(kind, token_span), token_span))
+                Ok((Value::new(kind, token_span.clone()), token_span))
             }
         }
     }
@@ -137,7 +140,7 @@ where
     fn parse_rest_of_array(&mut self, current_depth: usize, begin_array_token_span: CodeSpan) -> Result<(Value, CodeSpan), ParseError> {
         let mut buf: Vec<Box<Value>> = Vec::new();
         let last_token_span = {
-            let mut prev_token_span = begin_array_token_span;
+            let mut prev_token_span = begin_array_token_span.clone();
             loop {
                 let Some(peeked_result_for_token) = self.lexer.peek() else {
                     return Err(ParseError::UnclosedArray {
@@ -151,7 +154,7 @@ where
                         return Err(ParseError::LexicalError(e.kind.clone(), e.string.clone(), e.location));
                     }
                 };
-                let peeked_token_span = *peeked_token.span();
+                let peeked_token_span = peeked_token.span().clone();
                 match peeked_token.kind() {
                     TokenKind::Delimiter(Delimiter::RightBracket) => {
                         self.lexer.next();
@@ -197,7 +200,7 @@ where
     fn parse_rest_of_object(&mut self, current_depth: usize, begin_object_token_span: CodeSpan) -> Result<(Value, CodeSpan), ParseError> {
         let mut buf: Vec<(Box<Value>, Box<Value>)> = Vec::new();
         let last_token_span = {
-            let mut prev_token_span = begin_object_token_span;
+            let mut prev_token_span = begin_object_token_span.clone();
             loop {
                 let Some(peeked_result_for_token) = self.lexer.peek() else {
                     return Err(ParseError::UnclosedObject {
@@ -211,7 +214,7 @@ where
                         return Err(ParseError::LexicalError(e.kind.clone(), e.string.clone(), e.location));
                     }
                 };
-                let peeked_token_span = *peeked_token.span();
+                let peeked_token_span = peeked_token.span().clone();
                 match peeked_token.kind() {
                     TokenKind::Delimiter(Delimiter::RightBrace) => {
                         self.lexer.next();
@@ -233,7 +236,7 @@ where
                         }
                     }
                 }
-                let (name, value, last_token_span_of_item) = self.parse_pair_for_object(current_depth, begin_object_token_span, prev_token_span)?;
+                let (name, value, last_token_span_of_item) = self.parse_pair_for_object(current_depth, begin_object_token_span.clone(), prev_token_span)?;
                 buf.push((Box::new(name), Box::new(value)));
                 prev_token_span = last_token_span_of_item;
             }
@@ -288,7 +291,7 @@ where
             _ => e,
         })?;
         Ok((
-            Value::new(ValueKind::Literal(Literal::String(name)), *token_for_name.span()),
+            Value::new(ValueKind::Literal(Literal::String(name)), token_for_name.span().clone()),
             value,
             last_token_span,
         ))
