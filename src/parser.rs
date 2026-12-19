@@ -162,7 +162,7 @@ where
                     }
                     TokenKind::Delimiter(Delimiter::Comma) => {
                         if buf.is_empty() {
-                            return Err(ParseError::UnexpectedDelimiter(Delimiter::Comma, peeked_token.span().start));
+                            return Err(ParseError::UnexpectedDelimiter(Delimiter::Comma, peeked_token_span.start));
                         }
                         self.lexer.next();
                     }
