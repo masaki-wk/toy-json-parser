@@ -93,7 +93,7 @@ where
         let (value, _) = self.parse_value(0)?;
         match self.lexer.next() {
             Some(result) => Err(match result {
-                Ok(token) => ParseError::TrailingToken(token.span().start),
+                Ok(token) => ParseError::TrailingToken(token.into_span().start),
                 Err(error) => ParseError::LexicalError(error.kind, error.string, error.location),
             }),
             None => Ok(value),
@@ -110,12 +110,12 @@ where
         let (token_category, token_span) = if let Some(result) = self.lexer.next() {
             match result {
                 Ok(token) => {
-                    let token_span = token.span().clone();
-                    match token.kind() {
-                        TokenKind::Delimiter(Delimiter::LeftBracket) => Ok((TokenCategory::BeginArray, token_span)),
-                        TokenKind::Delimiter(Delimiter::LeftBrace) => Ok((TokenCategory::BeginObject, token_span)),
-                        TokenKind::Delimiter(delim) => Err(ParseError::UnexpectedDelimiter(delim.clone(), token_span.start)),
-                        TokenKind::Literal(lit) => Ok((TokenCategory::Literal(lit.clone()), token_span)),
+                    let (kind, span) = token.into_parts();
+                    match kind {
+                        TokenKind::Delimiter(Delimiter::LeftBracket) => Ok((TokenCategory::BeginArray, span)),
+                        TokenKind::Delimiter(Delimiter::LeftBrace) => Ok((TokenCategory::BeginObject, span)),
+                        TokenKind::Delimiter(delim) => Err(ParseError::UnexpectedDelimiter(delim, span.start)),
+                        TokenKind::Literal(lit) => Ok((TokenCategory::Literal(lit), span)),
                     }
                 }
                 Err(error) => Err(ParseError::LexicalError(error.kind, error.string, error.location)),
@@ -261,37 +261,38 @@ where
             });
         };
         let token_for_name = result_for_name.map_err(|e| ParseError::LexicalError(e.kind, e.string, e.location))?;
-        let name = match token_for_name.kind() {
-            TokenKind::Literal(Literal::String(s)) => Ok(s.clone()),
-            TokenKind::Literal(lit) => Err(ParseError::ObjectMemberNameNotString(lit.clone(), token_for_name.span().start)),
+        let (token_for_name_kind, token_for_name_span) = token_for_name.into_parts();
+        let name = match token_for_name_kind {
+            TokenKind::Literal(Literal::String(s)) => Ok(s),
+            TokenKind::Literal(lit) => Err(ParseError::ObjectMemberNameNotString(lit, token_for_name_span.start)),
             TokenKind::Delimiter(Delimiter::RightBrace) => Err(ParseError::ObjectContainsTrailingComma {
                 object_start: begin_object_token_span.start,
                 error_at: last_token_span.start,
             }),
-            TokenKind::Delimiter(delim) => Err(ParseError::UnexpectedDelimiter(delim.clone(), token_for_name.span().start)),
+            TokenKind::Delimiter(delim) => Err(ParseError::UnexpectedDelimiter(delim, token_for_name_span.start)),
         }?;
         let Some(result_for_colon) = self.lexer.next() else {
             return Err(ParseError::ObjectMemberMissingSeparator {
-                member_start: token_for_name.span().start,
-                error_at: token_for_name.span().end,
+                member_start: token_for_name_span.start,
+                error_at: token_for_name_span.end,
             });
         };
         let token_for_colon = result_for_colon.map_err(|e| ParseError::LexicalError(e.kind, e.string, e.location))?;
         if !matches!(token_for_colon.kind(), TokenKind::Delimiter(Delimiter::Colon)) {
             return Err(ParseError::ObjectMemberMissingSeparator {
-                member_start: token_for_name.span().start,
+                member_start: token_for_name_span.start,
                 error_at: token_for_colon.span().start,
             });
         }
         let (value, last_token_span) = self.parse_value(current_depth + 1).map_err(|e| match e {
             ParseError::EmptyInput => ParseError::ObjectMemberMissingValue {
-                member_start: token_for_name.span().start,
+                member_start: token_for_name_span.start,
                 error_at: token_for_colon.span().end,
             },
             _ => e,
         })?;
         Ok((
-            Value::new(ValueKind::Literal(Literal::String(name)), token_for_name.span().clone()),
+            Value::new(ValueKind::Literal(Literal::String(name)), token_for_name_span),
             value,
             last_token_span,
         ))
