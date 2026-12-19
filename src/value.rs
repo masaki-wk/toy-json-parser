@@ -200,7 +200,7 @@ mod tests {
         let loc = CodeLocation::new(1, 1);
         let span = CodeSpan::new(loc, loc);
         let kind = ValueKind::Literal(Literal::Null);
-        let value = Value::new(kind.clone(), span);
+        let value = Value::new(kind.clone(), span.clone());
         assert_eq!(*value.kind(), kind);
         assert_eq!(*value.span(), span);
     }
@@ -252,8 +252,8 @@ mod tests {
         let name_raw = "a".to_string();
         let loc = CodeLocation::new(1, 1);
         let span = CodeSpan::new(loc, loc);
-        let name = Value::new(ValueKind::Literal(Literal::String(name_raw)), span);
-        let value = Value::new(ValueKind::Literal(Literal::Null), span);
+        let name = Value::new(ValueKind::Literal(Literal::String(name_raw)), span.clone());
+        let value = Value::new(ValueKind::Literal(Literal::Null), span.clone());
         let kind = ValueKind::Object(vec![(Box::new(name), Box::new(value))]);
         do_display_value_test(kind, expected)
     }
@@ -265,9 +265,9 @@ mod tests {
         let name1_raw = "b".to_string();
         let loc = CodeLocation::new(1, 1);
         let span = CodeSpan::new(loc, loc);
-        let name0 = Value::new(ValueKind::Literal(Literal::String(name0_raw)), span);
-        let name1 = Value::new(ValueKind::Literal(Literal::String(name1_raw)), span);
-        let value = Value::new(ValueKind::Literal(Literal::Null), span);
+        let name0 = Value::new(ValueKind::Literal(Literal::String(name0_raw)), span.clone());
+        let name1 = Value::new(ValueKind::Literal(Literal::String(name1_raw)), span.clone());
+        let value = Value::new(ValueKind::Literal(Literal::Null), span.clone());
         let kind = ValueKind::Object(vec![(Box::new(name0), Box::new(value.clone())), (Box::new(name1), Box::new(value))]);
         do_display_value_test(kind, expected)
     }
@@ -277,21 +277,21 @@ mod tests {
         // root = { "foo": [0, 1], "bar": "baz" }
         let loc = CodeLocation::new(1, 1);
         let span = CodeSpan::new(loc, loc);
-        let number_zero = Value::new(ValueKind::Literal(Literal::Number("0".to_string())), span);
-        let number_one = Value::new(ValueKind::Literal(Literal::Number("1".to_string())), span);
+        let number_zero = Value::new(ValueKind::Literal(Literal::Number("0".to_string())), span.clone());
+        let number_one = Value::new(ValueKind::Literal(Literal::Number("1".to_string())), span.clone());
         let string_foo_raw = "foo".to_string();
         let string_bar_raw = "bar".to_string();
         let string_baz_raw = "baz".to_string();
-        let string_foo_value = Value::new(ValueKind::Literal(Literal::String(string_foo_raw.clone())), span);
-        let string_bar_value = Value::new(ValueKind::Literal(Literal::String(string_bar_raw.clone())), span);
-        let string_baz_value = Value::new(ValueKind::Literal(Literal::String(string_baz_raw.clone())), span);
-        let array_zero_one = Value::new(ValueKind::Array(vec![Box::new(number_zero), Box::new(number_one)]), span);
+        let string_foo_value = Value::new(ValueKind::Literal(Literal::String(string_foo_raw.clone())), span.clone());
+        let string_bar_value = Value::new(ValueKind::Literal(Literal::String(string_bar_raw.clone())), span.clone());
+        let string_baz_value = Value::new(ValueKind::Literal(Literal::String(string_baz_raw.clone())), span.clone());
+        let array_zero_one = Value::new(ValueKind::Array(vec![Box::new(number_zero), Box::new(number_one)]), span.clone());
         let root = Value::new(
             ValueKind::Object(vec![
                 (Box::new(string_foo_value), Box::new(array_zero_one)),
                 (Box::new(string_bar_value), Box::new(string_baz_value)),
             ]),
-            span,
+            span.clone(),
         );
 
         #[derive(Debug, PartialEq)]

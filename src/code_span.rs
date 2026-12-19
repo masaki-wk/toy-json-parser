@@ -3,7 +3,7 @@ use std::fmt;
 use crate::CodeLocation;
 
 /// Represents a code span.
-#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Clone, Copy)]
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Clone)]
 pub struct CodeSpan {
     /// The start location of the span (inclusive).
     pub start: CodeLocation,
